@@ -328,6 +328,30 @@ dmesg_clean() {
     sudo -n dmesg 2>/dev/null | grep -vE 'binder_linux: [0-9]+:[0-9]+ (cannot find target node|transaction call to 0:0 failed)|binder_debug: [0-9]+ callbacks suppressed'
 }
 
+# Android's keystore2 runs as uid 1017. When the files in /data/misc/keystore belong to another uid (left behind by an
+# earlier install that could not be deleted, or changed by a permission tool) it cannot open its database, panics
+# ("unable to open database file") and Android reboots in a loop. Give the files back to uid 1017 (or remove them).
+# keystore2 chạy bằng uid 1017. Nếu tệp trong /data/misc/keystore thuộc uid khác, nó không mở được cơ sở dữ liệu,
+# panic và Android khởi động lại liên tục. Trả quyền sở hữu về uid 1017 (hoặc xóa chúng).
+KEYSTORE_DIR="$HOME/.local/share/waydroid/data/misc/keystore"
+fix_keystore_owner() {
+    local mode="${1:-chown}" bad
+    sudo test -d "$KEYSTORE_DIR" || return 0
+    bad="$(sudo find "$KEYSTORE_DIR" -mindepth 1 ! -uid 1017 2>/dev/null | head -n1)"
+    if [ "$mode" = wipe ]; then
+        say "Removing the Android keystore database (apps may ask you to sign in again)" \
+            "Xóa cơ sở dữ liệu keystore của Android (ứng dụng có thể yêu cầu đăng nhập lại)"
+        sudo find "$KEYSTORE_DIR" -mindepth 1 -maxdepth 1 -type f -delete 2>/dev/null
+        record_fix "FIXED" "Android keystore database removed on request"
+        return 0
+    fi
+    [ -n "$bad" ] || return 0
+    say "Android keystore files belong to the wrong user (Android would reboot in a loop): fixing" \
+        "Tệp keystore của Android thuộc sai người dùng (Android sẽ khởi động lại liên tục): đang sửa"
+    sudo chown -R 1017:1017 "$KEYSTORE_DIR" || return 1
+    record_fix "FIXED" "keystore files given back to uid 1017"
+}
+
 # Dump everything useful for debugging into the log.
 # Ghi toàn bộ thông tin hữu ích cho việc gỡ lỗi vào log.
 collect_diag() {
@@ -364,6 +388,35 @@ collect_diag() {
     echo "--- waydroid-container journal:"; sudo -n journalctl -u waydroid-container -b --no-pager 2>&1 | tail -n 25
     echo "--- waydroid.log (last 40, status polling removed):"
     sudo -n grep -vE 'status|^\s*$' "$WD_DATA/waydroid.log" 2>&1 | tail -n 40
+    # Android-side evidence: why did the framework restart (keystore2 abort, system_server death, lmkd kills...)?
+    # Bằng chứng phía Android: vì sao framework khởi động lại (keystore2 abort, system_server chết, lmkd giết...).
+    echo "--- Android crash buffer (logcat -b crash):"
+    sudo -n timeout 30 waydroid shell -- logcat -d -b crash -v time 2>&1 | tail -n 60
+    echo "--- Android log: keystore / watchdog / process deaths (main+system+events):"
+    sudo -n timeout 40 waydroid shell -- logcat -d -b main -b system -b events -b crash -v time 2>&1 |
+        grep -iE 'keystore|keymint|Fatal signal|SIGABRT|panick|WATCHDOG|am_proc_died|am_crash|am_kill|lowmemorykiller|lmkd|system_server|Zygote' | tail -n 120
+    echo "--- Android log: display path (hwcomposer / wayland / gralloc / gbm / dmabuf / egl):"
+    sudo -n timeout 40 waydroid shell -- logcat -d -b all -v time 2>&1 |
+        grep -iE 'hwcomposer|HWC|wayland|gralloc|gbm|minigbm|dmabuf|libEGL|mesa|drm|SIGPIPE|Broken pipe' | tail -n 80
+    echo "--- host compositor (KWin/cage) messages about wayland/waydroid this boot:"
+    journalctl --user -b --no-pager 2>/dev/null | grep -iE 'waydroid|protocol error|dmabuf|client .*(killed|disconnect)' | tail -n 30
+    echo "--- keystore files in Android /data (age shows whether old data survived a reinstall):"
+    sudo -n ls -lan --time-style=long-iso "$HOME/.local/share/waydroid/data/misc/keystore" 2>&1 | head -n 12
+    echo "--- host memory / pressure / swap:"
+    free -m 2>&1; head -n 2 /proc/pressure/memory 2>&1; swapon --show 2>&1 | head -n 5
+    echo "--- GPU/DRM kernel lines:"
+    dmesg_clean | grep -iE 'drm|radeon|amdgpu|gpu hang|ring .*(timeout|stalled)' | tail -n 20
+    echo "--- menu entries that start the Waydroid window (file: Exec/Name):"
+    grep -rHE '^(Exec|Name)=' /usr/share/applications/[Ww]aydroid*.desktop "$HOME/.local/share/applications/"[Ww]aydroid.desktop \
+        "$HOME/.local/share/applications/waydroid-cage.desktop" 2>/dev/null | head -n 20
+    grep -rlE 'show-full-ui|first-launch|waydroid-cage' /usr/share/applications "$HOME/.local/share/applications" 2>/dev/null | head -n 10
+    echo "overridden.list: $(tr '\n' ' ' < "$HOME/.local/share/waydroid-helper/overridden.list" 2>/dev/null)"
+    echo "--- autostart / user units that could relaunch Waydroid:"
+    ls -la "$HOME/.config/autostart" /etc/xdg/autostart 2>/dev/null | grep -iE 'waydroid|cage'
+    systemctl --user list-units --all --no-pager 2>/dev/null | grep -iE 'waydroid|cage'
+    systemctl list-units --all --no-pager 2>/dev/null | grep -iE 'waydroid'
+    echo "--- waydroid/cage processes with start time and parent:"
+    ps -eo pid,ppid,lstart,args 2>/dev/null | grep -E '[w]aydroid|[c]age' | cut -c1-220 | head -n 15
     echo "--- cage / compositor:"; command -v cage 2>&1; pgrep -af 'cage|waydroid' 2>&1 | cut -c1-200 | head -n 8
     say "---- End diagnostics ----" "---- Hết chẩn đoán ----"
 }
@@ -731,6 +784,7 @@ fix_port53_dnsmasq() {
     [ "$unit" = dnsmasq.service ] || return 1                 # only the stock systemd service is touched
     args="$(ps -o args= -p "$pid" 2>/dev/null)"
     case "$args" in /usr/bin/dnsmasq\ -k*) ;; *) return 1 ;; esac
+    local vend; vend="$(dnsmasq_vendor_exec)"; [ -n "$vend" ] && args="$vend"     # packaged command line, not the running copy
     say "System dnsmasq.service blocks port 53: making it skip the Waydroid bridge (drop-in $DNSMASQ_DROPIN)" \
         "dnsmasq.service của hệ thống chiếm cổng 53: cho nó bỏ qua cầu nối Waydroid (drop-in $DNSMASQ_DROPIN)"
     sudo mkdir -p "$DNSMASQ_DROPIN_DIR" &&
@@ -746,6 +800,25 @@ fix_port53_dnsmasq() {
     sudo systemctl daemon-reload; sudo systemctl restart dnsmasq.service
     rm -f "$HELPER_DIR/.dnsmasq-dropin-by-installer"
     return 1
+}
+
+# The drop-in must follow the packaged unit: after a dnsmasq update a copied old command line would pin outdated options.
+# Drop-in phải theo unit của gói: sau khi dnsmasq cập nhật, dòng lệnh cũ đã chép sẽ giữ tùy chọn lỗi thời.
+dnsmasq_vendor_exec() {
+    grep -m1 '^ExecStart=' /usr/lib/systemd/system/dnsmasq.service 2>/dev/null | cut -d= -f2-
+}
+
+refresh_dnsmasq_dropin() {
+    sudo test -f "$DNSMASQ_DROPIN" || return 0               # not installed by this script: nothing to keep in sync
+    local vend want have
+    vend="$(dnsmasq_vendor_exec)"; [ -n "$vend" ] || return 0
+    want="$(printf '[Service]\nExecStart=\nExecStart=%s --bind-dynamic --except-interface=waydroid0' "$vend")"
+    have="$(sudo cat "$DNSMASQ_DROPIN" 2>/dev/null)"
+    [ "$have" = "$want" ] && return 0
+    say "dnsmasq was updated: refreshing the Waydroid drop-in" "dnsmasq đã được cập nhật: làm mới drop-in của Waydroid"
+    printf '%s\n' "$want" | sudo tee "$DNSMASQ_DROPIN" >/dev/null || return 1
+    sudo systemctl daemon-reload && sudo systemctl restart dnsmasq.service || return 1
+    record_fix "FIXED" "dnsmasq drop-in refreshed after a dnsmasq update"
 }
 
 precheck_port53() {
@@ -1021,7 +1094,15 @@ JS
 }
 
 [ -f "$LOG" ] && [ "$(wc -c < "$LOG")" -gt 200000 ] && { tail -n 200 "$LOG" > "$LOG.tmp"; mv "$LOG.tmp" "$LOG"; }
-log "---- launch requested"
+log "---- launch requested (pid $$, started by: $(ps -o pid=,args= -p "$PPID" 2>/dev/null | cut -c1-160))"
+# A kernel change can leave PSI off: Android's lmkd then crashes and Android reboots in a loop. Say so instead of looping.
+# Đổi kernel có thể làm PSI bị tắt: lmkd của Android lỗi và Android khởi động lại liên tục. Báo rõ thay vì để lặp.
+if [ ! -e /proc/pressure/memory ]; then
+    log "preflight: PSI is off on this kernel ($(uname -r)): not starting"
+    note "Waydroid cannot run on this kernel (PSI is off). Open the menu entry 'Waydroid repair' or boot another kernel" \
+         "Waydroid không chạy được trên kernel này (PSI đang tắt). Mở mục menu 'Sửa lỗi Waydroid' hoặc khởi động kernel khác"
+    exit 1
+fi
 if pgrep -f "$CAGE_PAT" >/dev/null 2>&1; then
     if running; then
         age=$(( $(date +%s) - $(cat "$LOGD/started_at" 2>/dev/null || echo 0) ))
@@ -1089,6 +1170,10 @@ for attempt in 1 2; do
         dur=$(( $(date +%s) - start ))
         log "cage exited (code $rc) after ${dur}s"
         # Closing the window normally ends with code 0; an error exit soon after the start is a failure.
+        # Ended by a signal (HUP/INT/KILL/TERM = 129/130/137/143): the window was closed from outside (taskbar, KWin):
+        # that is the user closing it, never a failed start, so it must NOT be reopened.
+        # Kết thúc do tín hiệu (129/130/137/143): cửa sổ bị đóng từ bên ngoài (taskbar, KWin) = người dùng đóng, không mở lại.
+        case "$rc" in 129|130|137|143) log "window closed from outside (signal, code $rc): not retrying"; failed=0; break ;; esac
         if [ "$rc" -eq 0 ] || [ "$dur" -ge "$MIN_RUN" ]; then failed=0; break; fi
     else
         wait "$CAGE_PID"; rc=$?
@@ -1159,13 +1244,52 @@ EOF
     # Lối tắt "Waydroid" mặc định trong menu -> trình khởi chạy cage.
     : > "$HELPER_DIR/overridden.list"
     local sysd
+    # Only the main [Desktop Entry] Exec is redirected; its Actions (stop session, init, SoftwareRender) stay untouched.
+    # Match: "waydroid", "/usr/bin/waydroid", "... waydroid show-full-ui" and "... waydroid first-launch".
+    # Chỉ đổi Exec của mục chính; các Action (dừng phiên, init, SoftwareRender) giữ nguyên.
+    local cage_re='^Exec=([^ ]*/)?waydroid[ \t]*$|^Exec=.*waydroid +(show-full-ui|first-launch)'
     for sysd in /usr/share/applications/*.desktop; do
-        grep -q '^Exec=waydroid show-full-ui' "$sysd" 2>/dev/null || continue
-        sed "s|^Exec=waydroid show-full-ui.*|Exec=$HELPER_DIR/waydroid-cage.sh|" "$sysd" \
+        awk -v re="$cage_re" '/^\[/{sec=($0=="[Desktop Entry]")} sec && $0 ~ re {f=1} END{exit !f}' "$sysd" 2>/dev/null || continue
+        awk -v re="$cage_re" -v new="Exec=$HELPER_DIR/waydroid-cage.sh" \
+            '/^\[/{sec=($0=="[Desktop Entry]")} sec && $0 ~ re {print new; next} {print}' "$sysd" \
             > "$HOME/.local/share/applications/$(basename "$sysd")" &&
             basename "$sysd" >> "$HELPER_DIR/overridden.list"
     done
     update-desktop-database "$(dirname "$APK_DESKTOP")" 2>/dev/null || true
+    # "Waydroid repair": a menu entry that runs this script's --doctor from a private copy (works wherever the original lives).
+    # "Sửa lỗi Waydroid": mục menu chạy --doctor của chính script này từ bản sao riêng (không phụ thuộc nơi đặt tệp gốc).
+    local self; self="$(readlink -f "$0" 2>/dev/null)"
+    if [ -f "$self" ] && [ "$self" != "$HELPER_DIR/waydroid-installer.sh" ]; then
+        cp -f "$self" "$HELPER_DIR/waydroid-installer.sh" 2>/dev/null
+    fi
+    if [ -f "$HELPER_DIR/waydroid-installer.sh" ]; then
+        cat > "$HELPER_DIR/waydroid-doctor.sh" <<'DOC'
+#!/usr/bin/env bash
+DIR="$(dirname "$(readlink -f "$0")")"
+exec bash "$DIR/waydroid-installer.sh" --doctor
+DOC
+        chmod +x "$HELPER_DIR/waydroid-doctor.sh"
+        cat > "$(dirname "$APK_DESKTOP")/waydroid-doctor.desktop" <<DOCDESK
+[Desktop Entry]
+Type=Application
+Name=Waydroid repair / Sửa lỗi Waydroid
+Comment=Re-check and repair Waydroid after a system or kernel update
+Exec=$HELPER_DIR/waydroid-doctor.sh
+Icon=waydroid
+Terminal=true
+Categories=System;
+DOCDESK
+    fi
+    # Make KDE re-read the menu so the new/changed entries show up at once.
+    # Cho KDE đọc lại menu để các mục mới/đã đổi hiện ngay.
+    { kbuildsycoca6 --noincremental || kbuildsycoca5 --noincremental; } >/dev/null 2>&1 || true
+    if [ -s "$HELPER_DIR/overridden.list" ]; then
+        say "Stock menu entries now start Waydroid through cage: $(tr '\n' ' ' < "$HELPER_DIR/overridden.list")" \
+            "Mục menu gốc nay khởi động Waydroid qua cage: $(tr '\n' ' ' < "$HELPER_DIR/overridden.list")"
+    else
+        say "WARNING: no stock Waydroid menu entry was found to redirect; use the entry named 'Waydroid (smooth display)'" \
+            "CẢNH BÁO: không tìm thấy mục menu Waydroid gốc để chuyển hướng; hãy dùng mục 'Waydroid (smooth display / hiển thị mượt)'"
+    fi
 }
 
 setup_apk_handler() {
@@ -1524,6 +1648,36 @@ preflight() {
     return $bad
 }
 
+# One command that re-checks everything a system/kernel update can break and repairs it (also in the menu: "Waydroid repair").
+# Một lệnh kiểm tra lại mọi thứ mà cập nhật hệ thống/kernel có thể làm hỏng và sửa (cũng có trong menu: "Sửa lỗi Waydroid").
+do_doctor() {
+    MODE=doctor; TOTAL_STEPS=5
+    hash -r
+    if ! waydroid_installed; then
+        say "Waydroid is not installed: nothing to repair" "Chưa cài Waydroid: không có gì để sửa"; return
+    fi
+    detect_kernel_flavor
+    step "Requesting administrator rights" "Yêu cầu quyền quản trị"
+    get_root || { fail "No sudo rights" "Không có quyền sudo"; return; }
+    step "Stopping Waydroid" "Dừng Waydroid"
+    timeout 25 waydroid session stop >/dev/null 2>&1
+    sudo timeout 25 waydroid container stop >/dev/null 2>&1
+    step "Checking the kernel (binder, PSI)" "Kiểm tra kernel (binder, PSI)"
+    if ! grep -q binder /proc/filesystems 2>/dev/null; then
+        check_kernel_binder || fail "This kernel has no binder support: boot a kernel that has it (e.g. the default BigLinux kernel)" \
+                                    "Kernel này thiếu binder: hãy khởi động kernel có binder (ví dụ kernel mặc định của BigLinux)"
+    fi
+    ensure_psi || fail "This kernel has no usable PSI: boot another kernel (e.g. the default BigLinux kernel)" \
+                       "Kernel này không có PSI dùng được: hãy khởi động kernel khác (ví dụ kernel mặc định của BigLinux)"
+    step "Checking DNS port 53 and the Android keystore" "Kiểm tra cổng DNS 53 và keystore của Android"
+    refresh_dnsmasq_dropin || fail "Could not refresh the dnsmasq drop-in" "Không làm mới được drop-in của dnsmasq"
+    precheck_port53 || true
+    fix_keystore_owner || fail "Could not fix the Android keystore owner" "Không sửa được chủ sở hữu keystore của Android"
+    step "Refreshing launchers and menu entries" "Làm mới lối tắt và mục menu"
+    setup_cage_launcher || fail "Could not refresh the launchers" "Không làm mới được trình khởi chạy"
+    refresh_menus
+}
+
 do_install() {
     TOTAL_STEPS=10; local rc_init=0
     say "NOTE: if you use a DNS blocker / DNS proxy / firewall (e.g. AdGuard Home, Pi-hole, BigLinux Rethink), turn its DNS blocking off before installing Waydroid and back on afterwards." \
@@ -1582,6 +1736,7 @@ do_install() {
         collect_diag; return
     fi
 
+    fix_keystore_owner || true
     step "Starting container and session" "Khởi động container và phiên"
     if ! enable_container; then
         fail "Container service failed" "Dịch vụ container lỗi"; collect_diag; return
@@ -1756,7 +1911,11 @@ do_uninstall() {
         sudo systemctl daemon-reload; sudo systemctl try-restart dnsmasq.service
     fi
     sudo rm -rf /var/lib/waydroid
-    rm -rf "$HOME/.local/share/waydroid" "$HOME/.cache/waydroid-script" "$HOME"/.cache/waydroid-sign.* 2>/dev/null
+    # Android's data holds files owned by other uids (e.g. 1017 keystore): only root can delete them. A leftover keystore
+    # from an old install makes the next install's Android reboot in a loop.
+    # Dữ liệu Android có tệp thuộc uid khác (vd. keystore 1017): chỉ root xóa được; còn sót sẽ làm lần cài sau lặp lại.
+    sudo rm -rf "$HOME/.local/share/waydroid"
+    rm -rf "$HOME/.cache/waydroid-script" "$HOME"/.cache/waydroid-sign.* 2>/dev/null
     sudo rm -rf /root/.cache/waydroid-script 2>/dev/null
     remove_waydroid_launchers          # once more: Waydroid may have re-created entries while stopping
     refresh_menus
@@ -1797,6 +1956,48 @@ if [ "${1:-}" = "--diag" ]; then                  # ./waydroid-installer.sh --di
     get_root || { say "No sudo rights" "Không có quyền sudo"; exit 1; }
     collect_diag
     say "Report saved in: $LOG_FILE" "Báo cáo đã lưu tại: $LOG_FILE"
+    [ -t 0 ] && { read -r -p "Press Enter to close | Nhấn Enter để đóng... " _; }
+    exit 0
+fi
+if [ "${1:-}" = "--doctor" ]; then
+    do_doctor
+    echo
+    if [ "$ERR_COUNT" -eq 0 ] && [ "$NEEDS_REBOOT" -eq 1 ]; then
+        say "Restart the computer (same kernel), then open Waydroid." "Hãy khởi động lại máy (giữ nguyên kernel), rồi mở Waydroid."
+    elif [ "$ERR_COUNT" -eq 0 ]; then
+        say "Done: repair finished with 0 errors. Open Waydroid again." "Xong: sửa lỗi hoàn tất, 0 lỗi. Hãy mở lại Waydroid."
+    else
+        say "Finished with $ERR_COUNT error(s):" "Kết thúc với $ERR_COUNT lỗi:"
+        printf '   - %s\n' "${ERR_LIST[@]}"
+        say "Send the log: $LOG_FILE" "Hãy gửi log: $LOG_FILE"
+    fi
+    [ -t 0 ] && { read -r -p "Press Enter to close | Nhấn Enter để đóng... " _; }
+    exit 0
+fi
+if [ "${1:-}" = "--update-launcher" ]; then     # rewrite launcher/helper scripts only (no reinstall)
+    MODE=update-launcher
+    hash -r
+    if ! waydroid_installed; then
+        say "Waydroid is not installed: nothing to update" "Chưa cài Waydroid: không có gì để cập nhật"; exit 1
+    fi
+    pkill -f "^cage -- waydroid show-full-ui" 2>/dev/null          # an open window keeps running the old script
+    if setup_cage_launcher; then
+        say "Launchers updated: $HELPER_DIR" "Đã cập nhật trình khởi chạy: $HELPER_DIR"
+    else
+        say "ERROR: could not update the launchers" "LỖI: không cập nhật được trình khởi chạy"; exit 1
+    fi
+    [ -t 0 ] && { read -r -p "Press Enter to close | Nhấn Enter để đóng... " _; }
+    exit 0
+fi
+if [ "${1:-}" = "--fix-keystore" ]; then          # repair the Android reboot loop caused by a bad keystore, nothing else
+    MODE=fix-keystore
+    get_root || { say "No sudo rights" "Không có quyền sudo"; exit 1; }
+    say "Stopping Waydroid first..." "Dừng Waydroid trước..."
+    timeout 25 waydroid session stop >/dev/null 2>&1
+    sudo timeout 25 waydroid container stop >/dev/null 2>&1
+    if [ "${2:-}" = "--wipe" ]; then fix_keystore_owner wipe; else fix_keystore_owner chown; fi
+    say "$(sudo ls -ln "$KEYSTORE_DIR" 2>&1 | tr '\n' ' ')" "(thư mục keystore ở trên)"
+    say "Done: open Waydroid again." "Xong: hãy mở lại Waydroid."
     [ -t 0 ] && { read -r -p "Press Enter to close | Nhấn Enter để đóng... " _; }
     exit 0
 fi
