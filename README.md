@@ -86,3 +86,6 @@ Chạy lại chính script này khi Waydroid đã được cài đặt sẽ tự
 
 • Hardware / Phần cứng: At least 8 GB of free disk space and 4 GB RAM recommended.
 
+Download
+
+https://github.com/dinoking-iot/Waydroid-One-Click-Installer-Uninstaller/releases/tag/installWaydroid02122026
