@@ -1,10 +1,13 @@
+# 🚀 Waydroid One-Click Installer & Uninstaller / Trình Cài Đặt & Gỡ Bỏ Waydroid Một Chạm
 
-🚀 Waydroid One-Click Installer & Uninstaller / Trình Cài Đặt & Gỡ Bỏ Waydroid Một Chạm
-
-A smart, zero-question, fully automated Bash script to install, optimize, repair, and cleanly uninstall Waydroid on Linux (heavily optimized for BigLinux, Manjaro, Arch, Debian/Ubuntu, and Fedora).
+> A smart, zero-question, fully automated Bash script to install, optimize, repair, and cleanly uninstall Waydroid on Linux (heavily optimized for BigLinux, Manjaro, Arch, Debian/Ubuntu, and Fedora).
 Một kịch bản Bash thông minh, tự động hoàn toàn và không hỏi rườm rà giúp cài đặt, tối ưu, sửa lỗi và gỡ bỏ sạch sẽ Waydroid trên Linux (tối ưu hóa chuyên sâu cho BigLinux, Manjaro, Arch, Debian/Ubuntu và Fedora).
 
+---
+
 ✨ Key Features / Tính Năng Nổi Bật
+
+---
 
 • ⚡ True One-Click Toggle / Chuyển Đổi Một Chạm Thông Minh
 
@@ -41,7 +44,11 @@ Tự động xử lý các lỗi kinh điển như xung đột cổng 53 của d
 Reverts system changes (GRUB parameters, systemd drop-ins, repositories, temporary dependencies) and wipes leftover root-owned Android data while preserving your store/ cache for future use.
 Hoàn tác mọi thay đổi hệ thống (tham số GRUB, cấu hình systemd, kho phần mềm, gói phụ thuộc tạm) và dọn sạch dữ liệu Android còn sót lại nhưng vẫn giữ nguyên kho store/ cho lần dùng sau.
 
+---
+
 🚀 Quick Start / Hướng Dẫn Sử Dụng Nhanh
+
+---
 
 1. Make it executable & run / Cấp quyền thực thi và chạy:
    
@@ -58,7 +65,11 @@ chmod +x waydroid-installer.sh
 Executing the exact same script when Waydroid is already installed will cleanly remove it.
 Chạy lại chính script này khi Waydroid đã được cài đặt sẽ tự động gỡ bỏ toàn bộ.
 
+---
+
 🛠️ CLI Options / Các Tùy Chọn Dòng Lệnh Nâng Cao
+
+---
 
 • --check — Check system compatibility without installing anything / Kiểm tra độ tương thích của hệ thống mà không cài đặt gì.
 
@@ -76,7 +87,10 @@ Chạy lại chính script này khi Waydroid đã được cài đặt sẽ tự
 
 • --diag — Generate a comprehensive diagnostic log file for troubleshooting / Xuất tệp log chẩn đoán chi tiết để phục vụ gỡ lỗi.
 
+---
+
 📋 Requirements / Yêu Cầu Hệ Thống
+---
 
 • Supported Distros / Bản phân phối hỗ trợ: BigLinux, Manjaro, Arch Linux, Debian, Ubuntu, Linux Mint, Fedora (pacman, apt, or dnf).
 
@@ -85,6 +99,8 @@ Chạy lại chính script này khi Waydroid đã được cài đặt sẽ tự
 • Session / Phiên đồ họa: Wayland session (WAYLAND_DISPLAY active).
 
 • Hardware / Phần cứng: At least 8 GB of free disk space and 4 GB RAM recommended.
+
+---
 
 Download
 
