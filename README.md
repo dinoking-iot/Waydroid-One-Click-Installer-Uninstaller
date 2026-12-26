@@ -1,107 +1,72 @@
-# 🚀 Waydroid One-Click Installer & Uninstaller / Trình Cài Đặt & Gỡ Bỏ Waydroid Một Chạm
+<div align="center">
+<h1>🤖 Waydroid One-Click Installer & Uninstaller</h1>
+<p>
+<img src="https://img.shields.io/badge/Platform-BigLinux_%7C_Arch_%7C_Debian_%7C_Fedora-1793D1?style=for-the-badge&logo=linux&logoColor=white" alt="Platform" />
+<img src="https://img.shields.io/badge/Android-Google_Play_%2B_ARM-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Android" />
+<img src="https://img.shields.io/badge/Display-Wayland_%2B_Nested_Cage-1D99F3?style=for-the-badge&logo=wayland&logoColor=white" alt="Display" />
+<img src="https://img.shields.io/badge/Core-Pure_Bash_Automation-4EAA25?style=for-the-badge&logo=gnubash&logoColor=white" alt="Core" />
+<img src="https://img.shields.io/badge/Mode-Zero_Question_Toggle-orange?style=for-the-badge" alt="Mode" />
+</p>
+</div>
 
-> A smart, zero-question, fully automated Bash script to install, optimize, repair, and cleanly uninstall Waydroid on Linux (heavily optimized for BigLinux, Manjaro, Arch, Debian/Ubuntu, and Fedora).
-Một kịch bản Bash thông minh, tự động hoàn toàn và không hỏi rườm rà giúp cài đặt, tối ưu, sửa lỗi và gỡ bỏ sạch sẽ Waydroid trên Linux (tối ưu hóa chuyên sâu cho BigLinux, Manjaro, Arch, Debian/Ubuntu và Fedora).
+> EN: A zero-question, fully automated Bash script that installs, optimizes, repairs, and cleanly removes Waydroid on Linux with built-in Google Play, ARM translation, and smooth nested display support.
 
----
-
-✨ Key Features / Tính Năng Nổi Bật
-
----
-
-• ⚡ True One-Click Toggle / Chuyển Đổi Một Chạm Thông Minh
-
-Automatically detects your system state: installs everything if Waydroid is missing, or performs a clean uninstallation if it is already installed—no interactive prompts required.
-Tự động nhận diện trạng thái hệ thống: cài đặt toàn bộ nếu chưa có Waydroid, hoặc gỡ bỏ sạch sẽ nếu đã cài—hoàn toàn không làm phiền người dùng bằng các câu hỏi xác nhận.
-
-• 🎮 Smooth Display via Nested Compositor (cage) / Hiển Thị Mượt Mà Qua cage
-
-Eliminates screen tearing, freezing, and graphical glitches on KDE/KWin by automatically wrapping Waydroid and all individual Android app shortcuts inside a nested cage compositor.
-Loại bỏ tình trạng đứng hình, vỡ hình trên KDE/KWin bằng cách tự động bọc Waydroid và toàn bộ lối tắt ứng dụng Android bên trong trình kết hợp lồng cage.
-
-• 🛍️ Built-in Google Play & ARM Translation / Tích Hợp Sẵn Google Play & Lớp Dịch ARM
-
-Automatically sets up Google Play Services (GAPPS) and configures the right ARM translation layer (libndk for AMD CPUs, libhoudini for Intel CPUs) via waydroid_script.
-Tự động thiết lập Google Play (GAPPS) và cấu hình đúng lớp dịch kiến trúc ARM (libndk cho CPU AMD, libhoudini cho CPU Intel) thông qua waydroid_script.
-
-• 📱 Double-Click APK Installer & Auto-Signer / Nhấp Đúp Cài APK & Tự Động Ký Số
-
-Associates .apk files so you can double-click to install them directly from your file manager. Includes automatic ZIP structure repair and local debug signing (uber-apk-signer), plus per-app mouse-to-touch emulation.
-Liên kết tệp .apk để bạn nhấp đúp cài trực tiếp từ trình quản lý tệp. Tích hợp sẵn công cụ tự sửa cấu trúc ZIP hỏng, tự ký chữ ký số (uber-apk-signer) và bật giả lập chuột thành cảm ứng cho từng ứng dụng.
-
-• 💾 Offline Local Store & Resume Support / Kho Lưu Trữ Cục Bộ & Hỗ Trợ Cài Tiếp
-
-Caches downloaded system images, waydroid_script, and archives into a local store/ directory for instant offline reinstalls, and automatically resumes from the exact step if an installation is interrupted.
-Lưu trữ bộ nhớ đệm cho ảnh hệ thống, waydroid_script và các gói tải về vào thư mục store/ để cài lại siêu tốc mà không cần tải lại, đồng thời tự động tiếp tục từ đúng bước bị gián đoạn nếu quá trình cài gặp sự cố.
-
-• 🩺 Self-Healing & Built-in Doctor / Tự Động Sửa Lỗi & Công Cụ Chẩn Đoán
-
-Automatically resolves common roadblocks like dnsmasq port 53 conflicts, missing kernel PSI boot parameters (psi=1 for XanMod kernels), Android keystore permission loops, and adds a Waydroid repair entry directly to your application menu.
-Tự động xử lý các lỗi kinh điển như xung đột cổng 53 của dnsmasq, thiếu tham số kernel PSI (psi=1 cho kernel XanMod), lỗi vòng lặp khởi động do sai quyền keystore, đồng thời tạo sẵn mục Sửa lỗi Waydroid ngay trong menu ứng dụng.
-
-• 🧹 Clean & Safe Uninstallation / Gỡ Bỏ Sạch Sẽ & An Toàn
-
-Reverts system changes (GRUB parameters, systemd drop-ins, repositories, temporary dependencies) and wipes leftover root-owned Android data while preserving your store/ cache for future use.
-Hoàn tác mọi thay đổi hệ thống (tham số GRUB, cấu hình systemd, kho phần mềm, gói phụ thuộc tạm) và dọn sạch dữ liệu Android còn sót lại nhưng vẫn giữ nguyên kho store/ cho lần dùng sau.
+> VI: Kịch bản tự động hóa hoàn toàn và không hỏi rườm rà giúp cài đặt, tối ưu, sửa lỗi và gỡ bỏ sạch sẽ Waydroid trên Linux kèm sẵn Google Play, lớp dịch ARM và hiển thị mượt mà.
 
 ---
 
-🚀 Quick Start / Hướng Dẫn Sử Dụng Nhanh
+📊 Technical Specs / Thông số kỹ thuật
 
 ---
 
-1. Make it executable & run / Cấp quyền thực thi và chạy:
-   
-```bash
-chmod +x waydroid-installer.sh
-./waydroid-installer.sh
-  ```
+• Supported Distros / Hệ điều hành: BigLinux, Manjaro, Arch Linux, Debian, Ubuntu, Linux Mint, and Fedora (Hỗ trợ các trình quản lý gói pacman, apt và dnf)
 
-(Or simply double-click the script from your file manager—it will automatically open a terminal window.)
-(Hoặc chỉ cần nhấp đúp vào tệp script trong trình quản lý tệp—nó sẽ tự động mở cửa sổ terminal.)
+• Architecture / Kiến trúc: x86_64 (amd64) and aarch64 (Tự động chọn libndk cho CPU AMD và libhoudini cho CPU Intel)
 
-2. Run again to uninstall / Chạy lại lần nữa để gỡ bỏ:
-   
-Executing the exact same script when Waydroid is already installed will cleanly remove it.
-Chạy lại chính script này khi Waydroid đã được cài đặt sẽ tự động gỡ bỏ toàn bộ.
+• Session & Display / Phiên đồ họa: Wayland session with automatic nested cage compositor wrapping (Khắc phục triệt để đứng hình và vỡ hình trên KDE/KWin)
+
+• Hardware & Storage / Phần cứng & Lưu trữ: At least 8 GB free disk space and 4 GB RAM recommended (Có sẵn thư mục store/ lưu đệm bộ cài ngoại tuyến)
 
 ---
 
-🛠️ CLI Options / Các Tùy Chọn Dòng Lệnh Nâng Cao
+✨ Key Highlights / Điểm nổi bật
 
 ---
 
-• --check — Check system compatibility without installing anything / Kiểm tra độ tương thích của hệ thống mà không cài đặt gì.
+• Smart One-Click Toggle / Chuyển đổi một chạm thông minh: Detects whether Android is already set up on your machine to either install the full stack or remove it cleanly without prompts. (Tự nhận diện trạng thái máy để tự động cài đặt toàn bộ hoặc gỡ sạch mà không hiện bảng hỏi rườm rà.)
 
-• --doctor — Diagnose and repair Waydroid after a system or kernel update / Kiểm tra và sửa lỗi Waydroid sau khi cập nhật hệ thống hoặc kernel.
+• Smooth Nested Display / Hiển thị lồng ghép mượt mà: Wraps Android windows and desktop app icons inside a nested compositor so graphics run smoothly on KDE without tearing or freezing. (Bọc cửa sổ ứng dụng trong trình kết hợp lồng giúp chạy mượt mà trên giao diện KDE, tránh đứng hay vỡ hình.)
 
-• --fresh — Clear saved progress and start a fresh installation / Xóa trạng thái cài đặt cũ và bắt đầu cài mới từ đầu.
+• Google Services & CPU Translation / Dịch vụ Google & Lớp dịch CPU: Configures Google Play alongside the matching ARM translation library for AMD or Intel processors automatically. (Tự động cài kho ứng dụng Google và chọn đúng thư viện tương thích kiến trúc chip AMD hoặc Intel.)
 
-• --resume — Resume an interrupted installation / Tiếp tục quá trình cài đặt bị gián đoạn trước đó.
+• Double-Click Package Installer / Nhấp đúp cài tệp ứng dụng: Links Android package files in your file manager with automatic archive repair, local signing, and touch emulation. (Cho phép nhấp đúp cài trực tiếp tệp ứng dụng, kèm tự sửa lỗi nén, ký số cục bộ và giả lập cảm ứng.)
 
-• --fake-touch <package> — Enable mouse-to-touch emulation for a specific Android package / Bật giả lập chuột thành cảm ứng cho một gói ứng dụng cụ thể.
-
-• --update-helpers — Refresh launcher scripts, APK handler, and shortcuts without reinstalling / Cập nhật các script phụ trợ, trình cài APK và lối tắt mà không cần cài lại Waydroid.
-
-• --fix-keystore — Fix Android boot loops caused by keystore file ownership (add --wipe to reset keystore) / Sửa lỗi Android khởi động lại liên tục do sai quyền tệp keystore (thêm --wipe để đặt lại).
-
-• --diag — Generate a comprehensive diagnostic log file for troubleshooting / Xuất tệp log chẩn đoán chi tiết để phục vụ gỡ lỗi.
+• Offline Cache & Auto-Healing / Lưu đệm ngoại tuyến & Tự sửa lỗi: Keeps downloaded images locally for fast offline setups while resolving port conflicts, kernel flags, and permission loops automatically. (Lưu sẵn gói tải về để cài lại không cần mạng, đồng thời tự khắc phục xung đột cổng mạng, tham số nhân và lỗi vòng lặp.)
 
 ---
 
-📋 Requirements / Yêu Cầu Hệ Thống
----
-
-• Supported Distros / Bản phân phối hỗ trợ: BigLinux, Manjaro, Arch Linux, Debian, Ubuntu, Linux Mint, Fedora (pacman, apt, or dnf).
-
-• Architecture / Kiến trúc: x86_64 / amd64 or aarch64.
-
-• Session / Phiên đồ họa: Wayland session (WAYLAND_DISPLAY active).
-
-• Hardware / Phần cứng: At least 8 GB of free disk space and 4 GB RAM recommended.
+🚀 Installation Guide / Hướng dẫn cài đặt
 
 ---
 
-Download
+1. Download Package / Tải gói cài đặt: Grab the latest script from the Releases section on the right sidebar. (Tải tệp kịch bản mới nhất từ mục Releases phía cột bên phải.)
 
-https://github.com/dinoking-iot/Waydroid-One-Click-Installer-Uninstaller/releases/tag/installWaydroid02122026
+2. Launch Setup / Khởi chạy cài đặt: Double-click the script in your file manager, or grant execute permission and run ./waydroid-installer.sh inside a terminal. (Nhấp đúp tệp trong trình quản lý tệp, hoặc cấp quyền thực thi và chạy qua cửa sổ dòng lệnh.)
+
+3. Toggle or Repair / Gỡ bỏ hoặc Sửa lỗi: Run the same file again anytime to uninstall cleanly, or pass flags like --doctor, --check, and --resume for diagnostics. (Chạy lại chính tệp đó bất cứ lúc nào để gỡ bỏ sạch sẽ, hoặc dùng thêm các tham số chẩn đoán khi cần.)
+
+<div align="center">
+<a href="https://github.com/dinoking-iot/Waydroid-One-Click-Installer-Uninstaller/releases/latest">
+<img src="https://img.shields.io/badge/DOWNLOAD_LATEST_RELEASE-GitHub_Releases-2ea44f?style=for-the-badge&logo=github&logoColor=white" alt="Download Latest Release" />
+</a>
+</div>
+
+---
+
+🤝 Community & Feedback / Cộng đồng & Phản hồi:  facebook.com/biglinuxviet
+
+• Developer / Tác giả: dinoking
+
+• Issue Reports / Báo cáo sự cố: Run the script with --diag to export a system report and share it on GitHub Issues or with the community at facebook.com. (Chạy kèm tham số xuất báo cáo hệ thống và gửi tại mục GitHub Issues hoặc nhóm hỗ trợ trên Facebook.)
+
+If you find this project helpful, please click Star at the top to support future updates! / Nếu thấy dự án hữu ích, hãy nhấn Star ở góc trên để ủng hộ các bản cập nhật tiếp theo!
