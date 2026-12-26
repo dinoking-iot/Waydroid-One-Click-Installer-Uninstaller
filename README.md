@@ -63,7 +63,7 @@
 
 ---
 
-🤝 Community & Feedback / Cộng đồng & Phản hồi:  facebook.com/biglinuxviet
+🤝 Community & Feedback / Cộng đồng & Phản hồi:  
 
 • Developer / Tác giả: dinoking
 
