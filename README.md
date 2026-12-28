@@ -4,6 +4,7 @@
 <img src="https://img.shields.io/badge/Platform-BigLinux_%7C_Arch_%7C_Debian_%7C_Fedora-1793D1?style=for-the-badge&logo=linux&logoColor=white" alt="Platform" />
 <img src="https://img.shields.io/badge/Android-Google_Play_%2B_ARM-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Android" />
 <img src="https://img.shields.io/badge/Display-Wayland_%2B_Nested_Cage-1D99F3?style=for-the-badge&logo=wayland&logoColor=white" alt="Display" />
+ <img src="https://img.shields.io/github/v/release/dinoking-iot/waydroid-one-click-installer-uninstaller?style=for-the-badge&label=Version&color=blue&display_name=release" alt="Version" /> 
 <img src="https://img.shields.io/badge/Core-Pure_Bash_Automation-4EAA25?style=for-the-badge&logo=gnubash&logoColor=white" alt="Core" />
 <img src="https://img.shields.io/badge/Mode-Zero_Question_Toggle-orange?style=for-the-badge" alt="Mode" />
 </p>
@@ -54,6 +55,8 @@
 2. Launch Setup / Khởi chạy cài đặt: Double-click the script in your file manager, or grant execute permission and run ./waydroid-installer.sh inside a terminal. (Nhấp đúp tệp trong trình quản lý tệp, hoặc cấp quyền thực thi và chạy qua cửa sổ dòng lệnh.)
 
 3. Toggle or Repair / Gỡ bỏ hoặc Sửa lỗi: Run the same file again anytime to uninstall cleanly, or pass flags like --doctor, --check, and --resume for diagnostics. (Chạy lại chính tệp đó bất cứ lúc nào để gỡ bỏ sạch sẽ, hoặc dùng thêm các tham số chẩn đoán khi cần.)
+
+---
 
 <div align="center">
 <a href="https://github.com/dinoking-iot/Waydroid-One-Click-Installer-Uninstaller/releases/latest">
